@@ -1,0 +1,178 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 d//wsl.localhost/Ubuntu/home/aravindakshan/battery-match/rtl
+vbms_adc_sar
+Z1 DXx6 sv_std 3 std 0 22 d=_JfHTnXCN[H5FjiaJJc0
+Z2 !s110 1798735278
+!i10b 1
+!s100 5oJI7kNVBIiIe0hJG8S1b2
+I0Dca`jO;WA9F?n7W=US7f0
+Z3 VDg1SIo80bB@j0V0VzS_@n1
+Z4 !s105 tb_bms_top_sv_unit
+S1
+R0
+Z5 w1798735262
+Z6 8bms_top.sv
+Z7 Fbms_top.sv
+L0 1
+Z8 OL;L;10.7c;67
+r1
+!s85 0
+31
+Z9 !s108 1798735276.000000
+!s107 bms_top.sv|tb_bms_top.sv|
+Z10 !s90 -reportprogress|300|tb_bms_top.sv|+acc|
+!i113 0
+Z11 o+acc -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z12 tCvgOpt 0
+vbms_balancer_fsm
+R1
+Z13 !s110 1798735279
+!i10b 1
+!s100 P=Ul`><8MAn78WmZU`0O11
+IJCG:EJ`F3TUR=76Eo4GEh1
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 173
+R8
+r1
+!s85 0
+31
+R9
+Z14 !s107 bms_top.sv|tb_bms_top.sv|
+R10
+!i113 0
+R11
+R12
+vbms_coulomb_counter
+R1
+R2
+!i10b 1
+!s100 Szd;JL2RI=R0gP>Fe=@3D3
+I:6HN>PJU9BS07km5NFL:02
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 53
+R8
+r1
+!s85 0
+31
+R9
+R14
+R10
+!i113 0
+R11
+R12
+vbms_ocv_soc
+R1
+R2
+!i10b 1
+!s100 GGoU^IklJ@zDkcc=^@Dc=0
+I6bO>1oY<nS1kUKMVVJed>3
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 80
+R8
+r1
+!s85 0
+31
+R9
+R14
+R10
+!i113 0
+R11
+R12
+vbms_soc_estimator
+R1
+R13
+!i10b 1
+!s100 `Z>ZAgT9[]Ne5Sc1AMeaS2
+IN1WhV<4299i7HSmDC4GgU1
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 120
+R8
+r1
+!s85 0
+31
+R9
+R14
+R10
+!i113 0
+R11
+R12
+vbms_top
+R1
+R13
+!i10b 1
+!s100 AbD<ZLh^hS41^83Y8<lZg0
+IAcE]N=4Ei59>Q2;<52Yf_2
+R3
+R4
+S1
+R0
+R5
+R6
+R7
+L0 217
+R8
+r1
+!s85 0
+31
+R9
+R14
+R10
+!i113 0
+R11
+R12
+vtb_bms_top
+R1
+R13
+!i10b 1
+!s100 FKz82fZRIXbkJM56_j11^1
+I=b`H[0DaZViKoHA9_ejZP2
+R3
+R4
+S1
+R0
+w1798733719
+8tb_bms_top.sv
+Ftb_bms_top.sv
+L0 4
+R8
+r1
+!s85 0
+31
+R9
+R14
+R10
+!i113 0
+R11
+R12
