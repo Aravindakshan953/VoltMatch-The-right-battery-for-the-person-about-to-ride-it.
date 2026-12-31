@@ -1,225 +1,56 @@
-# -VoltMatch-Right-Battery.-Right-Driver.-Right-Now.
-**Hacksmart 2.0 · batterysmart** · Digital VLSI × Python ML
+# ⚡ VoltMatch
 
-```
-   ____  _             _         _____                      _
-  / __ \| |           (_)       / ____|                    | |
- | |  | | | __ _  ___  _ _ __  | |     ___  _ __  ___  _ __| |
- | |  | | |/ _` |/ _ \| | '_ \ | |    / _ \| '_ \/ _ \| '__| |
- | |__| | | (_| | (_) | | | | || |___| (_) | |_) | (_) | |  |_|
-  \___\_\_|\__,_|\___/|_|_| |_| \_____\___/| .__/ \___/|_|  (_)
-                                           | |
-                                           |_|
-```
+### The right battery for the person about to ride it
 
-Stop picking batteries by range alone. VoltMatch decides **which physical pack a swap station should issue** — using real measured health (SoC, SoH, internal resistance) from a synthesizable digital BMS frontend, scored against each driver's unique duty cycle.
+Two drivers pull up at the Connaught Place swap station.
 
-> A weak battery to a long-distance driver cuts the shift short. Poor usage wears packs faster.  
-> Every swap is a decision. VoltMatch makes it quick, reliable, and explainable.
+One has **40 km** of city errands ahead. The other has **360 km** of highway.
+The best pack on the shelf has about **51 km** in it for the highway rider, and **109 km** for the city one.
+
+A station that hands out "whatever's charged" treats these two the same. VoltMatch doesn't. It looks at the actual packs on the shelf, asks what each driver's day looks like, and then says yes, wait, go elsewhere, or no, **and tells you why.**
+
+*Built for Hacksmart 2.0 by BatterySmart, with SystemVerilog and Python. The core has zero dependencies, and 15 tests.*
 
 ---
 
-## 🎯 The Challenge, Solved
+## Why it matters
 
-| Requirement | How VoltMatch Delivers |
-|---|---|
-| **Decide which battery at each swap** | `decide_swap()` ranks every pack physically present at the station using measured SoH, cycle count, resistance, and SoC — not generic datasheet numbers |
-| **Get the driver through the trip** | Hard range filter: projected km (SoH × SoC) must cover `daily_km × days_between_charge` |
-| **Don't slow the swap** | Pure arithmetic scoring — O(packs at station), milliseconds per decision |
-| **Show why this battery** | Full reason string + per-criterion subscores (range, cost, longevity, performance, weight, climate, charging) |
-| **No suitable battery available?** | Five explicit decisions: `ISSUE` · `ISSUE_WITH_WARNING` · `DEFER_AND_CHARGE` · `ROUTE_TO_OTHER_STATION` · `NO_BATTERY` |
+A tired pack in the wrong hands can cut a long-haul driver's shift short. A weak pack on a heavy route ages the fleet faster. The datasheet can't tell you which pack is tired, so we measure it.
 
----
-
-## 🏗️ Architecture: RTL ↔ Python ML Merge
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    DRIVER REQUEST                               │
-│  daily_km · speed · climate · terrain · payload · budget        │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│              DIGITAL VLSI FRONT-END  (rtl/bms_top.sv)           │
-│  ┌─────────┐  ┌──────────────┐  ┌─────────────┐               │
-│  │ 12-bit  │──▶│ Coulomb    │──▶│  OCV ROM    │               │
-│  │  SAR ADC│   │  Counter   │   │  Lookup     │               │
-│  └─────────┘   └──────────────┘   └─────────────┘               │
-│                              │                                    │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │         SoC Estimator FSM  ◄──────  Balancing FSM        │    │
-│  │   coulomb counting + OCV drift correction               │    │
-│  └─────────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────────┘
-                              │  measured SoC / SoH / R0
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│              PYTHON ML LAYER  (battery_match/)                  │
-│  BatteryPackInstance (per-pack health)                          │
-│         │                                                       │
-│         ▼                                                       │
-│  decide_swap() → ISSUE / DEFER_AND_CHARGE / ROUTE / NO_BATTERY  │
-│         │                                                       │
-│         ▼                                                       │
-│     TCO over 8 years · cost-per-km · pack life projection       │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-The RTL golden model (`python/rtl_model.py`) is **bit-exact** with the Verilog. `python/bms_cosim.py` runs the model on a drive cycle, extracts real per-pack health, builds `BatteryPackInstance` objects, and feeds them into the matcher. Hardware measurements directly drive the software decision.
+| At the swap bay | What VoltMatch does |
+| :--- | :--- |
+| "Which one do I give them?" | Ranks every **physical pack** by measured health (SoH), charge (SoC), cycle count and internal resistance, not factory specs. |
+| "Will I make it back?" | A pack's projected range (`SoH × SoC`) must strictly exceed `daily_km × days_between_charge`. |
+| "There's a queue behind me." | Plain arithmetic scoring, `O(N)` in the number of packs, decides in milliseconds. |
+| "Why did it say no?" | Every answer comes with a plain-English reason and sub-scores for range, cost, longevity, performance, weight, climate and charging. |
+| "You're out of good packs." | It has a next step: warn, charge, reroute, or say so honestly. |
 
 ---
 
-## 📁 Project Layout
+## Five answers a driver can get
 
-```
-battery-match/
-├── README.md                      # you are here
-├── requirements.txt               # optional: numpy, pandas, matplotlib, pyyaml
-├── demo.py                        # standalone end-to-end demo (no deps)
-├── main.py                        # `python3 main.py` → demo
-│
-├── battery_match/                 # ─── Python ML layer ───
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── cells.py                   # cell/pack catalog + OCV curves + ECM parameters
-│   ├── driver.py                  # driver profiles + Wh/km duty-cycle estimator
-│   ├── matcher.py                 # weighted multi-criteria matching engine
-│   ├── bms.py                     # cycle-accurate Python BMS simulator
-│   ├── degradation.py             # cycle/calendar ageing → SOH projection
-│   ├── tco.py                     # total cost of ownership (8-year horizon)
-│   ├── inventory.py               # per-pack health: SoH, cycles, resistance, SoC
-│   ├── swap_decision.py           # decide_swap() → ISSUE / DEFER / ROUTE / NO_BATTERY
-│   └── cli.py                     # CLI: match | bms | tco | swap | demo
-│
-├── data/
-│   ├── cells.json                 # extendable cell catalog
-│   └── drivers.json               # sample driver profiles
-│
-├── tests/
-│   ├── test_matcher.py            # matcher unit tests
-│   ├── test_bms.py                # BMS simulator unit tests
-│   └── test_swap.py               # swap-decision + inventory tests (15 total)
-│
-├── rtl/                           # ─── Digital VLSI (SystemVerilog) ───
-│   └── bms_top.sv                 # SAR ADC · Coulomb counter · OCV ROM
-│                                    SoC estimator FSM · Balancing FSM · Top controller
-│
-├── python/                        # ─── RTL ↔ Python ML merge ───
-│   ├── rtl_model.py               # bit-exact Python golden model of RTL blocks
-│   └── bms_cosim.py               # co-sim: RTL measurements → swap decision report
-│
-└── sim/                           # ─── Verilog simulation ───
-    ├── tb_bms_top.sv              # Verilog testbench (Icarus/Verilator)
-    ├── run_sim.sh                 # RTL sim + Python co-simulation runner
-    └── bms_top.vcd                # waveform dump (after running vvp)
-```
+| | The answer, in human terms | Decision code | What happens next |
+| :---: | :--- | :--- | :--- |
+| 🟢 | "You're good. Take this one." | `ISSUE` | Hand over the pack |
+| 🟡 | "You'll make it, but ride gently." | `ISSUE_WITH_WARNING` | Issue with advice on conservative riding |
+| 🟠 | "Give us a few minutes." | `DEFER_AND_CHARGE` | Top up the best pack on site, then issue |
+| 🔵 | "Not here, but another station has one." | `ROUTE_TO_OTHER_STATION` | Direct the driver there |
+| 🔴 | "We can't safely cover that trip." | `NO_BATTERY` | Suggest a partial charge or shorter trip |
 
----
+### And here's what it actually says
 
-## 🚀 Quick Start
+The two drivers from the top of the page:
 
-### Option A: Pure Python (zero installation)
+```text
+⚡ Swap decision — Urban Commuter at ST-A (Connaught Place)
+======================================================================
+ Decision:  ISSUE
+ Reason:    Issue STA-003 (LFP, SoH 90%, SoC 100%): projects 109 km
+            vs 40 km needed (69 km margin). Score 0.75.
+ Selected:  STA-003 — LFP — SoH 90% — SoC 100% — 1200 cycles
+ Alternate stations: ST-B, ST-C
 
-```bash
-cd /home/aravindakshan/battery-match
-
-# Full demo: match + BMS sim + swap decisions + TCO
-python3 demo.py
-
-# Run all unit tests (15 tests, all pass)
-python3 -m unittest discover -s tests -q
-
-# CLI entry point
-python3 -m battery_match demo
-
-# Match drivers to ranked packs
-python3 -m battery_match match --drivers data/drivers.json --top 5
-
-# Simulate BMS behavior on a pack
-python3 -m battery_match bms --cell NMC --series 96 --parallel 2 --hours 2 --current 50
-
-# 8-year total cost of ownership
-python3 -m battery_match tco --cell LFP --series 120 --parallel 1 --daily-km 40 --years 6
-
-# Swap decision at a station (the core challenge)
-python3 -m battery_match swap --station ST-A --driver 'Urban Commuter'
-```
-
-### Option B: RTL + Python Co-Simulation (VLSI + ML merge)
-
-**Install Verilog tools (WSL2 / Ubuntu):**
-```bash
-sudo apt update
-sudo apt install iverilog gtkwave
-```
-
-**Compile & simulate:**
-```bash
-cd /home/aravindakshan/battery-match/sim
-iverilog -g2012 -o bms_top.vvp ../rtl/bms_top.sv tb_bms_top.sv
-vvp bms_top.vvp
-```
-
-**View the waveform:**
-```bash
-gtkwave bms_top.vcd
-```
-
-**In GTKWave**, expand `tb_bms_top` → `dut` and probe:
-- `host_adc_code` — 12-bit SAR ADC output
-- `host_soc_permille` — estimated SoC (0–1000)
-- `host_soc_valid` — SoC valid flag
-- `host_any_balancing` — balancing active flag
-- `host_i_mA` / `host_ain_mv` — input current & voltage
-
-Press `z` for Zoom Fit.
-
-**One-liner (sim + Python merge):**
-```bash
-./sim/run_sim.sh highway 60
-```
-
----
-
-## 📋 CLI Reference
-
-| Command | Purpose |
-|---|---|
-| `demo` | Full end-to-end demo |
-| `match` | Match drivers to ranked battery packs |
-| `bms` | Cycle-accurate BMS simulation |
-| `tco` | Total cost of ownership |
-| `swap` | Decide which battery to issue at a swap station |
-
-### `swap` options
-
-```
---station ST-A              Station id (ST-A, ST-B, ST-C)
---driver 'Urban Commuter'   Driver profile name
---min-soh 0.70              Minimum pack health to consider
---min-soc 0.25              Minimum pack charge to consider
---warning-margin 0.10       Extra range margin for plain ISSUE
---charge-power-kw 7.0       Station charger power (kW)
---out result.json           Write result to JSON
-```
-
-**Swap decisions explained:**
-
-| Decision | Meaning | What happens next |
-|---|---|---|
-| `ISSUE` | Pack covers trip with margin | Hand the pack to the driver |
-| `ISSUE_WITH_WARNING` | Pack barely covers trip | Issue + advise conservative driving |
-| `DEFER_AND_CHARGE` | Best pack needs charging first | Charge X minutes, then issue |
-| `ROUTE_TO_OTHER_STATION` | Nearby station has a fit | Send driver to alternate station |
-| `NO_BATTERY` | Nothing in network fits | Suggest partial charge or shorter trip |
-
----
-
-## 📊 Example Output
-
-```
-⚡  Swap decision — Highway Road Warrior at ST-A (Connaught Place)
+⚡ Swap decision — Highway Road Warrior at ST-A (Connaught Place)
 ======================================================================
  Decision:  NO_BATTERY
  Reason:    No battery can cover 360 km. Best available: STA-003 (51 km).
@@ -227,45 +58,171 @@ Press `z` for Zoom Fit.
  Trip need: 360 km  |  projected: 51 km  |  margin: -309 km
  Charge:    ≈895 min at 7.0 kW
  Score:     0.433
-
-⚡  Swap decision — Urban Commuter at ST-A (Connaught Place)
-======================================================================
- Decision:  ISSUE
- Reason:    Issue STA-003 (LFP, SoH 90%, SoC 100%): projects 109 km
-            vs 40 km needed (69 km margin). Score 0.75.
- Selected:  STA-003 — LFP — SoH 90% — SoC 100% — 1200 cycles
- Alternate stations: ST-B, ST-C
 ```
 
 ---
 
-## 🧠 Why This Matters
+## From a voltage reading to a "yes"
 
-- **Drivers** get a pack that actually completes their shift — fewer interrupted trips, more earnings
-- **Station partners** make decisions in milliseconds, not minutes — faster throughput per swap bay
-- **Operations teams** get per-pack health visibility and network-wide routing logic — better utilization of every battery cell
+The hardware measures the pack. The software decides who should get it.
+
+```mermaid
+flowchart TD
+    D["🛵 The driver<br/>distance, speed, climate, terrain, payload, budget"]
+    subgraph RTL["🔬 The pack gets a check-up (rtl/bms_top.sv)"]
+        A[12-bit SAR ADC] --> C[Coulomb counter] --> O[OCV ROM lookup]
+        F["SoC estimator FSM<br/>(coulomb counting + OCV drift correction)"]
+        B[Balancing FSM] --> F
+    end
+    subgraph PY["🧠 The station makes a call (battery_match/)"]
+        P[BatteryPackInstance<br/>health of each pack] --> S["decide_swap()"]
+        S --> T["8-year cost of ownership<br/>cost per km, pack life"]
+    end
+    RTL -- "measured SoC, SoH, R₀" --> P
+    D --> S
+```
+
+The two halves agree with each other:
+
+- `python/rtl_model.py` is **bit-exact** with `rtl/bms_top.sv`.
+- `python/bms_cosim.py` runs drive cycles through the hardware model, extracts each pack's health, builds `BatteryPackInstance` objects and passes them to `decide_swap()`.
 
 ---
 
-## 🛠️ Hackathon Extension Ideas
+## Try it yourself
 
-1. **Real BMS IC models** — TI BQ769x0 / ADI LTC681x register maps (offset/gain error, open-wire detection)
-2. **Active balancing** — switched-capacitor balancer in RTL `bms_balancer_fsm`
-3. **ML layer** — regressor on simulated drive cycles to predict year-8 SOH
-4. **OCPP integration** — real charging-session data to size `days_between_charge` per driver
-5. **Dashboard** — Streamlit UI for live "driver → battery" recommendations at the swap bay
-6. **Multi-station network** — pack transfer logistics between stations
+### Just Python (nothing to install)
+
+```bash
+cd battery-match
+
+# See the whole story: matching, BMS sim, swap decisions, TCO
+python3 demo.py
+
+# Check our work (15 tests)
+python3 -m unittest discover -s tests -q
+
+# Play station attendant
+python3 -m battery_match swap --station ST-A --driver 'Urban Commuter'
+python3 -m battery_match match --drivers data/drivers.json --top 5
+python3 -m battery_match bms --cell NMC --series 96 --parallel 2 --hours 2 --current 50
+python3 -m battery_match tco --cell LFP --series 120 --parallel 1 --daily-km 40 --years 6
+```
+
+### With the silicon (RTL + Python)
+
+Install the tools (Ubuntu / WSL2):
+
+```bash
+sudo apt update && sudo apt install iverilog gtkwave
+```
+
+Compile, simulate and look at the waveforms:
+
+```bash
+cd sim
+iverilog -g2012 -o bms_top.vvp ../rtl/bms_top.sv tb_bms_top.sv
+vvp bms_top.vvp
+gtkwave bms_top.vcd
+```
+
+> **GTKWave tip:** expand `tb_bms_top` → `dut`, add `host_adc_code`, `host_soc_permille`, `host_soc_valid`, `host_any_balancing`, `host_i_mA` and `host_ain_mv`, then press `Z` to zoom to fit.
+
+In a hurry? From the project root, one line runs the RTL sim and the co-sim report:
+
+```bash
+./sim/run_sim.sh highway 60
+```
 
 ---
 
-## 📜 Data Formats
+## Command cheat sheet
 
-**`data/drivers.json`** — `DriverProfile` fields:
-`name`, `daily_km`, `avg_speed_kmh`, `highway_fraction`, `climate`, `terrain`, `charging_access`, `budget_usd`, `payload_kg`, `min_range_km`, `priority`, `years_ownership`
+| Command | What you'd use it for |
+| :--- | :--- |
+| `demo` | See everything end to end |
+| `match` | Rank packs against driver profiles |
+| `bms` | Run the cycle-accurate Python BMS simulation |
+| `tco` | Break down 8-year total cost of ownership |
+| `swap` | Pick a physical pack at a station |
 
-**`data/cells.json`** — optional cell catalog override. Supported chemistries: LFP, NMC, NCA, LTO, Na-ion, Li-S.
+<details>
+<summary><b>All the <code>swap</code> flags</b></summary>
+
+```text
+--station ST-A              Station ID (ST-A, ST-B, ST-C)
+--driver 'Urban Commuter'   Driver profile name
+--min-soh 0.70              Minimum pack health threshold
+--min-soc 0.25              Minimum charge threshold
+--warning-margin 0.10       Buffer margin required for clean ISSUE
+--charge-power-kw 7.0       Station charger rating (kW)
+--out result.json           Export decision payload to JSON
+```
+
+</details>
+
+<details>
+<summary><b>What's in the repository</b></summary>
+
+```text
+battery-match/
+├── README.md                  # You are here
+├── demo.py / main.py          # Standalone end-to-end runner (no deps)
+├── requirements.txt           # Optional: numpy, pandas, matplotlib, pyyaml
+│
+├── battery_match/             # Python ML & fleet decision engine
+│   ├── cells.py               # Cell catalog, OCV curves, ECM parameters
+│   ├── driver.py              # Driver duty-cycle profiles & Wh/km estimator
+│   ├── matcher.py             # Weighted multi-criteria scoring engine
+│   ├── bms.py                 # Cycle-accurate Python BMS simulator
+│   ├── degradation.py         # Cycle & calendar ageing → SoH projection
+│   ├── tco.py                 # 8-year TCO calculator
+│   ├── inventory.py           # Live per-pack health (SoH, cycles, R₀, SoC)
+│   ├── swap_decision.py       # decide_swap() state machine
+│   └── cli.py                 # CLI interface
+│
+├── rtl/
+│   └── bms_top.sv             # SAR ADC · Coulomb counter · OCV ROM · FSMs
+│
+├── python/                    # RTL ↔ Python bridge
+│   ├── rtl_model.py           # Bit-exact golden model of the SystemVerilog
+│   └── bms_cosim.py           # Co-sim: RTL telemetry → swap decision
+│
+├── sim/
+│   ├── tb_bms_top.sv          # Testbench (Icarus / Verilator)
+│   ├── run_sim.sh             # One-click RTL + Python co-sim
+│   └── bms_top.vcd            # Generated waveform dump
+│
+├── data/
+│   ├── cells.json             # LFP, NMC, NCA, LTO, Na-ion, Li-S
+│   └── drivers.json           # Sample driver profiles
+│
+└── tests/                     # 15 unit tests (matcher, BMS, swap logic)
+```
+
+</details>
 
 ---
 
-Built with ⚡ for **Hacksmart 2.0** by **batterysmart**.  
-Batteries included (chemistries, not cells).
+## Where we're headed
+
+**Trusting the measurements more**
+- [ ] Commercial BMS IC models: TI BQ769x0 / ADI LTC681x register maps (offset and gain error, open-wire detection)
+- [ ] Active cell balancing: a switched-capacitor balancer inside `bms_balancer_fsm`
+
+**Seeing further ahead**
+- [ ] A year-8 SoH regressor that predicts degradation from simulated drive cycles
+- [ ] OCPP integration, so real charging sessions size `days_between_charge`
+
+**Helping the people at the station**
+- [ ] A live Streamlit bay dashboard with real-time driver → pack recommendations
+- [ ] Automated pack transfers to rebalance stations
+
+---
+
+<div align="center">
+
+Built with ⚡ for **Hacksmart 2.0** by **BatterySmart**.<br>
+*Batteries included (chemistries, not cells).*
+
+</div>
