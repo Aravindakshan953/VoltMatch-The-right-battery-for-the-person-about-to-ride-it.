@@ -9,7 +9,7 @@ The best pack on the shelf has about **51 km** in it for the highway rider, and 
 
 A station that hands out "whatever's charged" treats these two the same. VoltMatch doesn't. It looks at the actual packs on the shelf, asks what each driver's day looks like, and then says yes, wait, go elsewhere, or no, **and tells you why.**
 
-*Built for Hacksmart 2.0 by BatterySmart, with SystemVerilog and Python. The core has zero dependencies, and 15 tests.*
+*Built for Hacksmart 2.0, with SystemVerilog and Python. The core has zero dependencies, and 15 tests.*
 
 ---
 
