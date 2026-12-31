@@ -140,13 +140,13 @@ In a hurry? From the project root, one line runs the RTL sim and the co-sim repo
 
 The outputs, grouped by what kind of evidence they are.
 
-### 1. Hardware structure: RTL schematic
+### 1. Hardware structure: RTL schematic (Run the RTL Synthesis in AMD Vivado software to view best Schematic)
 
 ![Elaborated schematic of bms_top: SAR ADC, SoC estimator, balancer FSM and tick edge detector](images/rtl-schematic.png)
 
 How `bms_top` is wired: the SAR ADC feeds the SoC estimator, which feeds the balancer. A small edge detector turns `host_dt_tick` into a one-clock pulse.
 
-### 2. Hardware behaviour: simulation waveform
+### 2. Hardware behaviour: simulation waveform (Do the same with AMD Vivado software)
 
 ![Waveform showing reset release and the first ADC start pulse over 1000 ns](images/rtl-waveform-reset.png)
 
