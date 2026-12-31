@@ -1,0 +1,93 @@
+{
+  "rtl_simulation": {
+    "cycle_type": "urban",
+    "duration_s": 60.0,
+    "final_soc_permille": 989,
+    "final_soc_pct": 0.989,
+    "balance_events": 0,
+    "estimated_soh": 0.992,
+    "estimated_r0_mohm": 0.76,
+    "samples": 600
+  },
+  "inventory": {
+    "station_id": "ST-A",
+    "packs": [
+      {
+        "serial": "RTL-NMC-001",
+        "chemistry": "NMC",
+        "config": "96s1p",
+        "soh": 0.99,
+        "soc": 0.99,
+        "cycle_count": 500,
+        "r0_mohm": 0.8,
+        "projected_range_km": 117.0
+      },
+      {
+        "serial": "RTL-LFP-002",
+        "chemistry": "LFP",
+        "config": "100s1p",
+        "soh": 0.94,
+        "soc": 0.94,
+        "cycle_count": 700,
+        "r0_mohm": 0.8,
+        "projected_range_km": 106.5
+      },
+      {
+        "serial": "RTL-NCA-003",
+        "chemistry": "NCA",
+        "config": "96s1p",
+        "soh": 0.89,
+        "soc": 0.89,
+        "cycle_count": 900,
+        "r0_mohm": 0.8,
+        "projected_range_km": 85.9
+      },
+      {
+        "serial": "RTL-NAION-004",
+        "chemistry": "NAION",
+        "config": "128s1p",
+        "soh": 0.84,
+        "soc": 0.84,
+        "cycle_count": 1100,
+        "r0_mohm": 0.8,
+        "projected_range_km": 76.6
+      },
+      {
+        "serial": "RTL-LTO-005",
+        "chemistry": "LTO",
+        "config": "128s1p",
+        "soh": 0.79,
+        "soc": 0.79,
+        "cycle_count": 1300,
+        "r0_mohm": 0.8,
+        "projected_range_km": 48.2
+      }
+    ]
+  },
+  "swap_decision": {
+    "decision": "issue",
+    "selected_pack_serial": "RTL-NAION-004",
+    "selected_pack_chemistry": "NAION",
+    "selected_pack_station": "ST-A",
+    "reason": "Issue RTL-NAION-004 (NAION, SoH 84%, SoC 84%): projects 77 km vs 40 km needed (37 km margin). Score 0.79.",
+    "projected_range_km": 76.6,
+    "trip_need_km": 40,
+    "margin_km": 36.6,
+    "score": 0.786,
+    "subscores": {
+      "range": 1.0,
+      "cost": 0.702,
+      "longevity": 1.0,
+      "performance": 0.84,
+      "weight": 0.683,
+      "climate": 1.0,
+      "charging": 0.024,
+      "total": 0.786
+    },
+    "charge_time_min": null,
+    "alternate_stations": [
+      "ST-B",
+      "ST-C"
+    ]
+  }
+}
